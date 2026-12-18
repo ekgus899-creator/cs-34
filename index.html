@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>나의 성적 관리</title>
+    <meta
+      name="description"
+      content="중간·기말고사 점수로 최종 성적과 등급을 계산하고 고득점순으로 관리하는 단일 파일 웹 애플리케이션입니다."
+    />
+    <meta property="og:title" content="나의 성적 관리" />
+    <meta
+      property="og:description"
+      content="중간·기말고사 점수로 최종 성적과 등급을 계산하고 고득점순으로 관리하는 단일 파일 웹 애플리케이션입니다."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
+    <style>
+      :root {
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f5f9;
+        --border-hairline: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --accent-primary: #1d4ed8;
+        --accent-primary-hover: #1e40af;
+        --accent-soft: #eff6ff;
+        --status-success: #15803d;
+        --status-success-bg: #f0fdf4;
+        --status-success-border: #bbf7d0;
+        --status-warning: #b45309;
+        --status-warning-bg: #fffbeb;
+        --status-warning-border: #fde68a;
+        --status-error: #dc2626;
+        --status-error-bg: #fef2f2;
+        --status-error-border: #fecaca;
+        --radius-panel: 12px;
+        --radius-control: 8px;
+        --font-sans: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
+          'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Segoe UI', sans-serif;
+        --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', monospace;
+        --transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        line-height: 1.55;
+        font-size: 15px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent-primary);
+        outline-offset: 2px;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Top Bar Contract: 3-zone single row */
+      .topbar {
+        background-color: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .topbar-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .brand-wordmark {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .topbar-nav {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .topbar-link {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 4px 0;
+        border-bottom: 1px solid transparent;
+        transition: color var(--transition-fast), border-color var(--transition-fast);
+      }
+
+      .topbar-link:hover {
+        color: var(--text-primary);
+        border-bottom-color: var(--border-strong);
+      }
+
+      .topbar-action {
+        flex-shrink: 0;
+      }
+
+      /* Main Layout Container */
+      .page-container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 24px 48px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      /* Page Intro & KPI Summary Strip */
+      .summary-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .summary-title-group h1 {
+        margin: 0;
+        font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+        text-wrap: balance;
+      }
+
+      .summary-meta {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .kpi-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-panel);
+      }
+
+      .kpi-cell {
+        padding: 18px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .kpi-cell + .kpi-cell {
+        border-left: 1px solid var(--border-hairline);
+      }
+
+      .kpi-label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .kpi-value {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        line-height: 1.2;
+      }
+
+      .kpi-note {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Two-column Workspace */
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+
+      .panel {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-panel);
+        padding: 24px;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--text-primary);
+      }
+
+      .panel-subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      /* Form Controls */
+      .grade-form {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .score-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .field-label {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .field-hint {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+
+      .text-input {
+        width: 100%;
+        min-height: 42px;
+        padding: 9px 12px;
+        font-size: 15px;
+        color: var(--text-primary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+      }
+
+      .text-input::placeholder {
+        color: #94a3b8;
+      }
+
+      .text-input:hover {
+        border-color: #94a3b8;
+      }
+
+      .text-input:focus {
+        outline: none;
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+      }
+
+      .text-input[aria-invalid='true'] {
+        border-color: var(--status-error);
+        background-color: #fffafa;
+      }
+
+      .text-input[aria-invalid='true']:focus {
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14);
+      }
+
+      /* Alert / Feedback Banners */
+      .feedback-banner {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 11px 14px;
+        border-radius: var(--radius-control);
+        font-size: 13px;
+        line-height: 1.45;
+        border: 1px solid transparent;
+      }
+
+      .feedback-banner svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+
+      .feedback-error {
+        background-color: var(--status-error-bg);
+        border-color: var(--status-error-border);
+        color: var(--status-error);
+      }
+
+      .feedback-success {
+        background-color: var(--status-success-bg);
+        border-color: var(--status-success-border);
+        color: var(--status-success);
+      }
+
+      .feedback-warning {
+        background-color: var(--status-warning-bg);
+        border-color: var(--status-warning-border);
+        color: var(--status-warning);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Buttons */
+      .btn-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 8px;
+        margin-top: 2px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-height: 42px;
+        padding: 8px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: var(--radius-control);
+        border: 1px solid transparent;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition:
+          background-color var(--transition-fast),
+          border-color var(--transition-fast),
+          color var(--transition-fast),
+          transform var(--transition-fast);
+      }
+
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background-color: var(--accent-primary);
+        color: #ffffff;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--accent-primary-hover);
+      }
+
+      .btn-secondary {
+        background-color: var(--text-primary);
+        color: #ffffff;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: #1e293b;
+      }
+
+      .btn-outline {
+        background-color: var(--bg-surface);
+        border-color: var(--border-strong);
+        color: var(--text-secondary);
+      }
+
+      .btn-outline:hover:not(:disabled) {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+
+      .btn-danger-outline {
+        background-color: var(--bg-surface);
+        border-color: var(--status-error-border);
+        color: var(--status-error);
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      .btn-danger-outline:hover:not(:disabled) {
+        background-color: var(--status-error-bg);
+        border-color: #fca5a5;
+      }
+
+      .btn-danger-solid {
+        background-color: var(--status-error);
+        color: #ffffff;
+        min-height: 34px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      .btn-danger-solid:hover:not(:disabled) {
+        background-color: #b91c1c;
+      }
+
+      .btn-sm-outline {
+        background-color: var(--bg-surface);
+        border-color: var(--border-strong);
+        color: var(--text-secondary);
+        min-height: 34px;
+        padding: 6px 12px;
+        font-size: 13px;
+      }
+
+      .btn-sm-outline:hover:not(:disabled) {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+      }
+
+      /* Hairline-separated Result Section inside Left Panel (no nested card) */
+      .result-divider {
+        margin-top: 24px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .result-kicker {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        margin: 0 0 10px;
+      }
+
+      .result-empty {
+        padding: 16px 0 4px;
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      .result-display {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .result-subject-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .result-subject-name {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-primary);
+        word-break: break-word;
+      }
+
+      .result-score-grid {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 14px 16px;
+        background-color: var(--bg-canvas);
+        border-radius: var(--radius-control);
+      }
+
+      .result-final-score {
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--text-primary);
+      }
+
+      .result-grade-text {
+        font-size: 20px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .result-breakdown {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      /* Grade Semantic Text Colors (Paired with text label, never hue-only) */
+      .grade-high {
+        color: var(--status-success);
+      }
+
+      .grade-mid {
+        color: var(--accent-primary);
+      }
+
+      .grade-low {
+        color: var(--status-warning);
+      }
+
+      .grade-fail {
+        color: var(--status-error);
+      }
+
+      /* Inline Clear All Confirmation Bar */
+      .confirm-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        margin-bottom: 16px;
+        background-color: var(--status-error-bg);
+        border: 1px solid var(--status-error-border);
+        border-radius: var(--radius-control);
+        font-size: 13px;
+        color: var(--status-error);
+        font-weight: 500;
+      }
+
+      .confirm-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* Records Table */
+      .table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      .records-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+      }
+
+      .records-table th {
+        padding: 10px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-hairline);
+        white-space: nowrap;
+      }
+
+      .records-table td {
+        padding: 12px;
+        font-size: 14px;
+        color: var(--text-primary);
+        border-bottom: 1px solid var(--border-hairline);
+        vertical-align: middle;
+      }
+
+      .records-table tbody tr {
+        transition: background-color var(--transition-fast);
+      }
+
+      .records-table tbody tr:hover {
+        background-color: var(--bg-canvas);
+      }
+
+      .records-table tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      .col-num {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .col-rank {
+        width: 52px;
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+
+      .col-subject {
+        font-weight: 600;
+        max-width: 220px;
+        word-break: break-word;
+      }
+
+      .col-total {
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .col-grade {
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .col-actions {
+        width: 72px;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .btn-row-delete {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-height: 32px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        background-color: transparent;
+        border: 1px solid var(--border-hairline);
+        border-radius: 6px;
+        cursor: pointer;
+        transition:
+          color var(--transition-fast),
+          border-color var(--transition-fast),
+          background-color var(--transition-fast);
+      }
+
+      .btn-row-delete:hover {
+        color: var(--status-error);
+        border-color: var(--status-error-border);
+        background-color: var(--status-error-bg);
+      }
+
+      /* Empty State */
+      .empty-state {
+        padding: 48px 20px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .empty-icon {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        background-color: var(--bg-subtle);
+        color: var(--text-muted);
+      }
+
+      .empty-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .empty-desc {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-muted);
+        max-width: 340px;
+      }
+
+      /* Grading Rubric Section */
+      .rubric-panel {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-panel);
+        padding: 20px 24px;
+      }
+
+      .rubric-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .rubric-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .rubric-note {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .rubric-grid {
+        display: grid;
+        grid-template-columns: repeat(9, minmax(0, 1fr));
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-control);
+        overflow: hidden;
+      }
+
+      .rubric-item {
+        padding: 10px 8px;
+        text-align: center;
+        background-color: var(--bg-surface);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .rubric-item + .rubric-item {
+        border-left: 1px solid var(--border-hairline);
+      }
+
+      .rubric-grade {
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .rubric-range {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Responsive Breakpoints */
+      @media (max-width: 960px) {
+        .workspace-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .rubric-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .rubric-item {
+          border-bottom: 1px solid var(--border-hairline);
+        }
+
+        .rubric-item:nth-child(3n + 1) {
+          border-left: none;
+        }
+
+        .rubric-item:nth-last-child(-n + 3) {
+          border-bottom: none;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .topbar-inner {
+          padding: 12px 16px;
+          gap: 16px;
+        }
+
+        .topbar-nav {
+          display: none;
+        }
+
+        .page-container {
+          padding: 20px 16px 36px;
+        }
+
+        .kpi-strip {
+          grid-template-columns: 1fr;
+        }
+
+        .kpi-cell + .kpi-cell {
+          border-left: none;
+          border-top: 1px solid var(--border-hairline);
+        }
+
+        .panel {
+          padding: 20px 16px;
+        }
+
+        .score-row {
+          grid-template-columns: 1fr;
+        }
+
+        .btn-group {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .btn-group .btn-reset-full {
+          grid-column: 1 / -1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#top" class="brand-wordmark">나의 성적 관리</a>
+        <nav class="topbar-nav" aria-label="화면 이동">
+          <a href="#calculator-section" class="topbar-link">성적 입력</a>
+          <a href="#records-section" class="topbar-link">저장 목록</a>
+          <a href="#rubric-section" class="topbar-link">등급 기준</a>
+        </nav>
+        <div class="topbar-action">
+          <button type="button" id="focus-input-btn" class="btn btn-sm-outline">새 과목 입력</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="page-container">
+      <section class="summary-header" aria-labelledby="page-heading">
+        <div class="summary-title-group">
+          <h1 id="page-heading">나의 성적 관리</h1>
+          <p class="summary-meta">
+            <span>중간고사 40%</span>
+            <span aria-hidden="true">·</span>
+            <span>기말고사 60%</span>
+            <span aria-hidden="true">·</span>
+            <span>높은 점수순 자동 정렬</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="kpi-strip" aria-label="전체 성적 요약">
+        <div class="kpi-cell">
+          <span class="kpi-label">저장된 과목</span>
+          <span id="summary-count" class="kpi-value tabular-nums">0과목</span>
+          <span class="kpi-note">브라우저에 자동 저장</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">전체 평균 점수</span>
+          <span id="summary-average" class="kpi-value tabular-nums">-</span>
+          <span id="summary-average-note" class="kpi-note">저장된 과목 기준</span>
+        </div>
+        <div class="kpi-cell">
+          <span class="kpi-label">평균 환산 등급</span>
+          <span id="summary-grade" class="kpi-value tabular-nums">-</span>
+          <span class="kpi-note">A+ ~ F 9단계 기준</span>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <!-- Left Panel: Input, Validation & Calculator -->
+        <section id="calculator-section" class="panel" aria-labelledby="calc-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="calc-heading" class="panel-title">성적 입력 및 계산</h2>
+              <p class="panel-subtitle">점수는 0부터 100 사이의 숫자만 입력할 수 있습니다.</p>
+            </div>
+          </div>
+
+          <form id="grade-form" class="grade-form" novalidate>
+            <div class="field-group">
+              <label for="subject-input" class="field-label">
+                <span>과목명</span>
+                <span class="field-hint">동일 과목명 저장 시 덮어쓰기</span>
+              </label>
+              <input
+                type="text"
+                id="subject-input"
+                class="text-input"
+                placeholder="예: 자료구조, 미적분학"
+                maxlength="50"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="score-row">
+              <div class="field-group">
+                <label for="midterm-input" class="field-label">
+                  <span>중간고사 점수</span>
+                  <span class="field-hint">40%</span>
+                </label>
+                <input
+                  type="number"
+                  id="midterm-input"
+                  class="text-input tabular-nums"
+                  placeholder="0 ~ 100"
+                  min="0"
+                  max="100"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="final-input" class="field-label">
+                  <span>기말고사 점수</span>
+                  <span class="field-hint">60%</span>
+                </label>
+                <input
+                  type="number"
+                  id="final-input"
+                  class="text-input tabular-nums"
+                  placeholder="0 ~ 100"
+                  min="0"
+                  max="100"
+                  step="any"
+                  inputmode="decimal"
+                />
+              </div>
+            </div>
+
+            <div id="error-banner" class="feedback-banner feedback-error hidden" role="alert">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              <span id="error-message"></span>
+            </div>
+
+            <div id="status-banner" class="feedback-banner feedback-success hidden" role="status">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path
+                  fill-rule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              <span id="status-message"></span>
+            </div>
+
+            <div class="btn-group">
+              <button type="submit" id="calc-btn" class="btn btn-primary">계산</button>
+              <button type="button" id="save-btn" class="btn btn-secondary">저장</button>
+              <button type="button" id="reset-btn" class="btn btn-outline btn-reset-full">초기화</button>
+            </div>
+          </form>
+
+          <div class="result-divider" aria-live="polite">
+            <p class="result-kicker">현재 계산 결과</p>
+
+            <div id="result-empty" class="result-empty">
+              과목명과 점수를 입력한 뒤 <strong>계산</strong> 버튼을 누르면 최종 점수와 등급이 표시됩니다.
+            </div>
+
+            <div id="result-display" class="result-display hidden">
+              <div class="result-subject-row">
+                <span id="result-subject" class="result-subject-name"></span>
+              </div>
+              <div class="result-score-grid">
+                <div>
+                  <div class="kpi-label">최종 점수</div>
+                  <div id="result-total" class="result-final-score tabular-nums"></div>
+                </div>
+                <div style="text-align: right;">
+                  <div class="kpi-label">산출 등급</div>
+                  <div id="result-grade" class="result-grade-text tabular-nums"></div>
+                </div>
+              </div>
+              <div id="result-breakdown" class="result-breakdown tabular-nums"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Panel: Saved Records Table -->
+        <section id="records-section" class="panel" aria-labelledby="records-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="records-heading" class="panel-title">저장된 성적 목록</h2>
+              <p id="records-subtitle" class="panel-subtitle">최종 점수가 높은 순서대로 표시됩니다.</p>
+            </div>
+            <button type="button" id="clear-all-btn" class="btn btn-danger-outline" disabled>
+              전체 삭제
+            </button>
+          </div>
+
+          <div id="clear-confirm-bar" class="confirm-bar hidden" role="region" aria-label="전체 삭제 확인">
+            <span>저장된 모든 성적 기록을 삭제할까요? 이 작업은 되돌릴 수 없습니다.</span>
+            <div class="confirm-actions">
+              <button type="button" id="confirm-clear-btn" class="btn btn-danger-solid">삭제 확인</button>
+              <button type="button" id="cancel-clear-btn" class="btn btn-sm-outline">취소</button>
+            </div>
+          </div>
+
+          <div id="records-empty" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" />
+                <path d="M9 12h6M9 16h4" />
+              </svg>
+            </div>
+            <p class="empty-title">아직 저장된 성적이 없습니다</p>
+            <p class="empty-desc">
+              왼쪽 입력창에 과목명과 중간·기말 점수를 입력하고 <strong>저장</strong>을 누르면 이곳에 고득점순으로 기록됩니다.
+            </p>
+          </div>
+
+          <div id="records-table-wrap" class="table-wrapper hidden">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-rank">순위</th>
+                  <th scope="col">과목명</th>
+                  <th scope="col" class="col-num">중간(40%)</th>
+                  <th scope="col" class="col-num">기말(60%)</th>
+                  <th scope="col" class="col-num">최종 점수</th>
+                  <th scope="col" class="col-num">등급</th>
+                  <th scope="col" class="col-actions">관리</th>
+                </tr>
+              </thead>
+              <tbody id="records-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Grading Scale Reference -->
+      <section id="rubric-section" class="rubric-panel" aria-labelledby="rubric-heading">
+        <div class="rubric-header">
+          <h2 id="rubric-heading" class="rubric-title">등급 산출 기준</h2>
+          <span class="rubric-note">최종 점수 = (중간고사 × 0.4) + (기말고사 × 0.6)</span>
+        </div>
+        <div class="rubric-grid tabular-nums">
+          <div class="rubric-item">
+            <span class="rubric-grade grade-high">A+</span>
+            <span class="rubric-range">95점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-high">A0</span>
+            <span class="rubric-range">90점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-mid">B+</span>
+            <span class="rubric-range">85점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-mid">B0</span>
+            <span class="rubric-range">80점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-low">C+</span>
+            <span class="rubric-range">75점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-low">C0</span>
+            <span class="rubric-range">70점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-low">D+</span>
+            <span class="rubric-range">65점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-low">D0</span>
+            <span class="rubric-range">60점 이상</span>
+          </div>
+          <div class="rubric-item">
+            <span class="rubric-grade grade-fail">F</span>
+            <span class="rubric-range">60점 미만</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const STORAGE_KEY = 'my_grade_manager_records_v1';
+
+        const els = {
+          form: document.getElementById('grade-form'),
+          subjectInput: document.getElementById('subject-input'),
+          midtermInput: document.getElementById('midterm-input'),
+          finalInput: document.getElementById('final-input'),
+          calcBtn: document.getElementById('calc-btn'),
+          saveBtn: document.getElementById('save-btn'),
+          resetBtn: document.getElementById('reset-btn'),
+          focusInputBtn: document.getElementById('focus-input-btn'),
+          errorBanner: document.getElementById('error-banner'),
+          errorMessage: document.getElementById('error-message'),
+          statusBanner: document.getElementById('status-banner'),
+          statusMessage: document.getElementById('status-message'),
+          resultEmpty: document.getElementById('result-empty'),
+          resultDisplay: document.getElementById('result-display'),
+          resultSubject: document.getElementById('result-subject'),
+          resultTotal: document.getElementById('result-total'),
+          resultGrade: document.getElementById('result-grade'),
+          resultBreakdown: document.getElementById('result-breakdown'),
+          summaryCount: document.getElementById('summary-count'),
+          summaryAverage: document.getElementById('summary-average'),
+          summaryAverageNote: document.getElementById('summary-average-note'),
+          summaryGrade: document.getElementById('summary-grade'),
+          clearAllBtn: document.getElementById('clear-all-btn'),
+          clearConfirmBar: document.getElementById('clear-confirm-bar'),
+          confirmClearBtn: document.getElementById('confirm-clear-btn'),
+          cancelClearBtn: document.getElementById('cancel-clear-btn'),
+          recordsEmpty: document.getElementById('records-empty'),
+          recordsTableWrap: document.getElementById('records-table-wrap'),
+          recordsTbody: document.getElementById('records-tbody'),
+          recordsSubtitle: document.getElementById('records-subtitle'),
+        };
+
+        let records = [];
+        let currentCalculation = null;
+
+        function roundScore(value) {
+          return Math.round(value * 100) / 100;
+        }
+
+        function formatScore(value) {
+          const rounded = roundScore(value);
+          return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+        }
+
+        function formatAverage(value) {
+          const rounded = Math.round(value * 10) / 10;
+          return rounded.toFixed(1);
+        }
+
+        function calculateGrade(score) {
+          if (score >= 95) return 'A+';
+          if (score >= 90) return 'A0';
+          if (score >= 85) return 'B+';
+          if (score >= 80) return 'B0';
+          if (score >= 75) return 'C+';
+          if (score >= 70) return 'C0';
+          if (score >= 65) return 'D+';
+          if (score >= 60) return 'D0';
+          return 'F';
+        }
+
+        function getGradeClass(grade) {
+          if (grade === 'A+' || grade === 'A0') return 'grade-high';
+          if (grade === 'B+' || grade === 'B0') return 'grade-mid';
+          if (grade === 'F') return 'grade-fail';
+          return 'grade-low';
+        }
+
+        function getGradeLabel(grade) {
+          if (grade === 'A+' || grade === 'A0') return '우수';
+          if (grade === 'B+' || grade === 'B0') return '양호';
+          if (grade === 'F') return '미이수';
+          return '보통';
+        }
+
+        function sortRecords(list) {
+          return [...list].sort((a, b) => {
+            if (b.total !== a.total) return b.total - a.total;
+            if ((b.updatedAt || 0) !== (a.updatedAt || 0)) {
+              return (b.updatedAt || 0) - (a.updatedAt || 0);
+            }
+            return a.subject.localeCompare(b.subject, 'ko');
+          });
+        }
+
+        function loadRecordsFromStorage() {
+          try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) return [];
+
+            const valid = [];
+            const seen = new Set();
+
+            for (const item of parsed) {
+              if (!item || typeof item !== 'object') continue;
+              const subject = typeof item.subject === 'string' ? item.subject.trim() : '';
+              const midterm = Number(item.midterm);
+              const finalScore = Number(item.final);
+              if (!subject) continue;
+              if (!Number.isFinite(midterm) || midterm < 0 || midterm > 100) continue;
+              if (!Number.isFinite(finalScore) || finalScore < 0 || finalScore > 100) continue;
+              if (seen.has(subject)) continue;
+
+              seen.add(subject);
+              const total = roundScore(midterm * 0.4 + finalScore * 0.6);
+              valid.push({
+                subject,
+                midterm: roundScore(midterm),
+                final: roundScore(finalScore),
+                total,
+                grade: calculateGrade(total),
+                updatedAt: Number.isFinite(Number(item.updatedAt)) ? Number(item.updatedAt) : Date.now(),
+              });
+            }
+
+            return sortRecords(valid);
+          } catch {
+            return [];
+          }
+        }
+
+        function persistRecords(list) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            return true;
+          } catch {
+            return false;
+          }
+        }
+
+        function clearFieldErrors() {
+          els.subjectInput.removeAttribute('aria-invalid');
+          els.midtermInput.removeAttribute('aria-invalid');
+          els.finalInput.removeAttribute('aria-invalid');
+          els.errorBanner.classList.add('hidden');
+          els.errorMessage.textContent = '';
+        }
+
+        function showError(message, focusTarget) {
+          hideStatus();
+          clearFieldErrors();
+          els.errorMessage.textContent = message;
+          els.errorBanner.classList.remove('hidden');
+          if (focusTarget) {
+            focusTarget.setAttribute('aria-invalid', 'true');
+            focusTarget.focus();
+          }
+        }
+
+        function hideStatus() {
+          els.statusBanner.classList.add('hidden');
+          els.statusMessage.textContent = '';
+        }
+
+        function showStatus(message) {
+          els.statusMessage.textContent = message;
+          els.statusBanner.classList.remove('hidden');
+        }
+
+        function parseScoreField(inputEl, label) {
+          if (inputEl.validity && inputEl.validity.badInput) {
+            return {
+              ok: false,
+              message: `${label} 점수는 0에서 100 사이의 유효한 숫자만 입력할 수 있습니다.`,
+              el: inputEl,
+            };
+          }
+
+          const raw = inputEl.value.trim();
+          if (raw === '') {
+            return {
+              ok: false,
+              message: `${label} 점수를 입력해 주세요.`,
+              el: inputEl,
+            };
+          }
+
+          const num = Number(raw);
+          if (!Number.isFinite(num)) {
+            return {
+              ok: false,
+              message: `${label} 점수는 숫자만 입력할 수 있습니다.`,
+              el: inputEl,
+            };
+          }
+
+          if (num < 0 || num > 100) {
+            return {
+              ok: false,
+              message: `${label} 점수는 0에서 100 사이의 숫자만 입력할 수 있습니다.`,
+              el: inputEl,
+            };
+          }
+
+          return { ok: true, value: roundScore(num) };
+        }
+
+        function validateAndCompute() {
+          const subject = els.subjectInput.value.trim();
+          if (!subject) {
+            showError('과목명을 입력해 주세요.', els.subjectInput);
+            return null;
+          }
+
+          const midtermCheck = parseScoreField(els.midtermInput, '중간고사');
+          if (!midtermCheck.ok) {
+            showError(midtermCheck.message, midtermCheck.el);
+            return null;
+          }
+
+          const finalCheck = parseScoreField(els.finalInput, '기말고사');
+          if (!finalCheck.ok) {
+            showError(finalCheck.message, finalCheck.el);
+            return null;
+          }
+
+          clearFieldErrors();
+
+          const midterm = midtermCheck.value;
+          const finalScore = finalCheck.value;
+          const total = roundScore(midterm * 0.4 + finalScore * 0.6);
+          const grade = calculateGrade(total);
+
+          return {
+            subject,
+            midterm,
+            final: finalScore,
+            total,
+            grade,
+          };
+        }
+
+        function renderCurrentResult(calc) {
+          currentCalculation = calc;
+          if (!calc) {
+            els.resultDisplay.classList.add('hidden');
+            els.resultEmpty.classList.remove('hidden');
+            return;
+          }
+
+          const midContrib = roundScore(calc.midterm * 0.4);
+          const finalContrib = roundScore(calc.final * 0.6);
+          const gradeCls = getGradeClass(calc.grade);
+
+          els.resultSubject.textContent = calc.subject;
+          els.resultTotal.textContent = `${formatScore(calc.total)}점`;
+          els.resultGrade.className = `result-grade-text tabular-nums ${gradeCls}`;
+          els.resultGrade.textContent = `${calc.grade} · ${getGradeLabel(calc.grade)}`;
+          els.resultBreakdown.textContent =
+            `중간 ${formatScore(calc.midterm)}점(40% → ${formatScore(midContrib)}) · 기말 ${formatScore(calc.final)}점(60% → ${formatScore(finalContrib)})`;
+
+          els.resultEmpty.classList.add('hidden');
+          els.resultDisplay.classList.remove('hidden');
+        }
+
+        function renderSummary() {
+          const count = records.length;
+          els.summaryCount.textContent = `${count}과목`;
+
+          if (count === 0) {
+            els.summaryAverage.textContent = '-';
+            els.summaryAverageNote.textContent = '저장된 과목이 없습니다';
+            els.summaryGrade.textContent = '-';
+            els.summaryGrade.className = 'kpi-value tabular-nums';
+            return;
+          }
+
+          const sum = records.reduce((acc, item) => acc + item.total, 0);
+          const avg = sum / count;
+          const avgGrade = calculateGrade(avg);
+          const gradeCls = getGradeClass(avgGrade);
+
+          els.summaryAverage.textContent = `${formatAverage(avg)}점`;
+          els.summaryAverageNote.textContent = `최고 ${formatScore(records[0].total)}점 · 최저 ${formatScore(records[count - 1].total)}점`;
+          els.summaryGrade.textContent = avgGrade;
+          els.summaryGrade.className = `kpi-value tabular-nums ${gradeCls}`;
+        }
+
+        function renderRecordsTable() {
+          const count = records.length;
+          els.clearAllBtn.disabled = count === 0;
+
+          if (count === 0) {
+            els.clearConfirmBar.classList.add('hidden');
+            els.recordsTableWrap.classList.add('hidden');
+            els.recordsEmpty.classList.remove('hidden');
+            els.recordsSubtitle.textContent = '최종 점수가 높은 순서대로 표시됩니다.';
+            els.recordsTbody.textContent = '';
+            return;
+          }
+
+          els.recordsEmpty.classList.add('hidden');
+          els.recordsTableWrap.classList.remove('hidden');
+          els.recordsSubtitle.textContent = `총 ${count}개 과목 · 최종 점수 높은 순`;
+
+          const fragment = document.createDocumentFragment();
+
+          records.forEach((record, index) => {
+            const tr = document.createElement('tr');
+
+            const rankTd = document.createElement('td');
+            rankTd.className = 'col-rank tabular-nums';
+            rankTd.textContent = String(index + 1);
+
+            const subjectTd = document.createElement('td');
+            subjectTd.className = 'col-subject';
+            subjectTd.textContent = record.subject;
+
+            const midTd = document.createElement('td');
+            midTd.className = 'col-num tabular-nums';
+            midTd.textContent = `${formatScore(record.midterm)}`;
+
+            const finalTd = document.createElement('td');
+            finalTd.className = 'col-num tabular-nums';
+            finalTd.textContent = `${formatScore(record.final)}`;
+
+            const totalTd = document.createElement('td');
+            totalTd.className = 'col-num col-total tabular-nums';
+            totalTd.textContent = `${formatScore(record.total)}점`;
+
+            const gradeTd = document.createElement('td');
+            gradeTd.className = `col-num col-grade tabular-nums ${getGradeClass(record.grade)}`;
+            gradeTd.textContent = record.grade;
+
+            const actionTd = document.createElement('td');
+            actionTd.className = 'col-actions';
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'btn-row-delete';
+            deleteBtn.textContent = '삭제';
+            deleteBtn.setAttribute('aria-label', `${record.subject} 성적 삭제`);
+            deleteBtn.addEventListener('click', () => {
+              deleteRecord(record.subject);
+            });
+
+            actionTd.appendChild(deleteBtn);
+
+            tr.appendChild(rankTd);
+            tr.appendChild(subjectTd);
+            tr.appendChild(midTd);
+            tr.appendChild(finalTd);
+            tr.appendChild(totalTd);
+            tr.appendChild(gradeTd);
+            tr.appendChild(actionTd);
+
+            fragment.appendChild(tr);
+          });
+
+          els.recordsTbody.textContent = '';
+          els.recordsTbody.appendChild(fragment);
+        }
+
+        function renderAll() {
+          renderSummary();
+          renderRecordsTable();
+        }
+
+        function handleCalculate(event) {
+          if (event) event.preventDefault();
+          hideStatus();
+          const computed = validateAndCompute();
+          if (!computed) return;
+          renderCurrentResult(computed);
+        }
+
+        function handleSave() {
+          const computed = validateAndCompute();
+          if (!computed) return;
+
+          renderCurrentResult(computed);
+
+          const existingIdx = records.findIndex((item) => item.subject === computed.subject);
+          const nextRecord = {
+            ...computed,
+            updatedAt: Date.now(),
+          };
+
+          let isOverwrite = false;
+          if (existingIdx >= 0) {
+            records[existingIdx] = nextRecord;
+            isOverwrite = true;
+          } else {
+            records.push(nextRecord);
+          }
+
+          records = sortRecords(records);
+          const savedOk = persistRecords(records);
+          els.clearConfirmBar.classList.add('hidden');
+          renderAll();
+
+          if (!savedOk) {
+            showError('브라우저 저장소(localStorage)에 기록을 저장하지 못했습니다.');
+            return;
+          }
+
+          showStatus(
+            isOverwrite
+              ? `'${computed.subject}' 성적이 새 점수(${formatScore(computed.total)}점, ${computed.grade})로 업데이트되었습니다.`
+              : `'${computed.subject}' 성적이 저장되었습니다. (${formatScore(computed.total)}점, ${computed.grade})`
+          );
+        }
+
+        function handleReset() {
+          els.subjectInput.value = '';
+          els.midtermInput.value = '';
+          els.finalInput.value = '';
+          clearFieldErrors();
+          hideStatus();
+          renderCurrentResult(null);
+          els.subjectInput.focus();
+        }
+
+        function deleteRecord(subject) {
+          records = records.filter((item) => item.subject !== subject);
+          persistRecords(records);
+          renderAll();
+          showStatus(`'${subject}' 성적을 목록에서 삭제했습니다.`);
+        }
+
+        function handleClearAllRequest() {
+          if (records.length === 0) return;
+          els.clearConfirmBar.classList.remove('hidden');
+        }
+
+        function handleClearAllConfirm() {
+          records = [];
+          persistRecords(records);
+          els.clearConfirmBar.classList.add('hidden');
+          renderAll();
+          showStatus('저장된 모든 성적이 삭제되었습니다.');
+        }
+
+        function handleClearAllCancel() {
+          els.clearConfirmBar.classList.add('hidden');
+        }
+
+        // Clear specific field error as user corrects it
+        [els.subjectInput, els.midtermInput, els.finalInput].forEach((inputEl) => {
+          inputEl.addEventListener('input', () => {
+            if (inputEl.getAttribute('aria-invalid') === 'true') {
+              inputEl.removeAttribute('aria-invalid');
+            }
+            if (!els.errorBanner.classList.contains('hidden')) {
+              els.errorBanner.classList.add('hidden');
+              els.errorMessage.textContent = '';
+            }
+            hideStatus();
+          });
+        });
+
+        els.form.addEventListener('submit', handleCalculate);
+        els.saveBtn.addEventListener('click', handleSave);
+        els.resetBtn.addEventListener('click', handleReset);
+        els.clearAllBtn.addEventListener('click', handleClearAllRequest);
+        els.confirmClearBtn.addEventListener('click', handleClearAllConfirm);
+        els.cancelClearBtn.addEventListener('click', handleClearAllCancel);
+        els.focusInputBtn.addEventListener('click', () => {
+          els.subjectInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          els.subjectInput.focus();
+        });
+
+        // Initial hydration from localStorage
+        records = loadRecordsFromStorage();
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>

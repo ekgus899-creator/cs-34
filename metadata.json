@@ -1,0 +1,6 @@
+{
+  "name": "나의 성적 관리",
+  "description": "중간·기말고사 점수로 최종 성적과 등급을 계산하고 고득점순으로 관리하는 단일 파일 웹 애플리케이션입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
